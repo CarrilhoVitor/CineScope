@@ -1,0 +1,24 @@
+# CineScope
+
+Catálogo de filmes em português brasileiro. Explore o destaque da semana, os títulos populares e mais bem avaliados, os próximos lançamentos no Brasil e as listas por gênero. Pesquise por título e abra a ficha de cada filme para ver sinopse, nota, elenco e recomendações.
+
+## Rodar localmente
+
+1. Na Vercel, cadastre `TMDB_API_KEY` no ambiente **Development**. Use a chave da API v3 do TMDB.
+2. No projeto já vinculado, execute `vercel env pull .env.local` se precisar atualizar a variável local.
+3. Execute `vercel dev` e abra [http://localhost:3000](http://localhost:3000).
+
+O servidor local da Vercel atende as páginas e as rotas `/api/*`. Para publicar na Vercel, configure a mesma variável no ambiente de destino, como **Preview** ou **Production**.
+
+## Organização
+
+- `index.html` e `js/app.js` cuidam da descoberta, da busca por nome e do filtro por gênero. A consulta fica no parâmetro `q` da URL.
+- `filme.html` e `js/filme.js` usam o parâmetro `id` para abrir a ficha do filme. As estrelas exibem a nota do TMDB convertida de 0–10 para 0–5.
+- `js/api.js` concentra as requisições do navegador. `js/cards.js` compartilha os cards e estados da interface entre as duas páginas.
+- `api/catalog.mjs`, `api/search.mjs` e `api/movie.mjs` consultam o TMDB no servidor, onde a credencial fica disponível como variável de ambiente.
+
+## Créditos
+
+Dados e imagens do [TMDB](https://www.themoviedb.org). Este produto utiliza a API do TMDB, mas não é endossado nem certificado pelo TMDB.
+
+Logotipo do TMDB por Travis Bell, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tmdb.new.logo.svg), sob [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

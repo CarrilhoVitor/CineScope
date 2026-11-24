@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detalhes do filme | CineScope</title><link rel="stylesheet" href="./css/style.css"><link rel="stylesheet" href="./css/filme.css"><script type="module" src="./js/filme.js"></script></head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header><div class="wrap nav"><a class="logo" href="./index.html"><i aria-hidden="true"></i>Cine<span>Scope</span></a><nav aria-label="Navegação principal"><a href="./index.html">Voltar aos filmes</a></nav></div></header>
+<main id="conteudo">
+<div id="status" class="wrap"><p role="status">Carregando filme…</p></div>
+<div id="detalhes" hidden>
+<section class="hero detail-hero" aria-labelledby="titulo">
+<img class="backdrop" id="backdrop" alt="" fetchpriority="high" hidden>
+<div class="wrap detail-content">
+<div class="poster detail-poster"><img id="poster" alt="" hidden></div>
+<div class="informacoes"><h1 id="titulo"></h1><p id="metadados" class="meta"></p>
+<div id="avaliacao" class="rating"></div>
+<h2>Sinopse</h2><p id="sinopse"></p><p id="diretor"></p></div>
+</div></section>
+<section class="wrap shelf"><h2>Elenco principal</h2><div id="elenco" class="grid cast"></div></section>
+<section class="wrap shelf"><h2>Filmes recomendados</h2><div id="recomendados" class="grid"></div></section>
+</div></main>
+<footer><div class="wrap credits"><a href="https://www.themoviedb.org"><img src="./assets/images/tmdb.svg" alt="TMDB" width="42" height="30"></a><p>Este produto utiliza a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p></div></footer>
+</body></html>
