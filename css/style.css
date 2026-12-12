@@ -119,3 +119,7 @@ footer { border-top: 1px solid var(--line); margin-top: 2rem; color: var(--muted
     .skeleton-bloco, .skeleton-linha { animation: none; }
     .poster { transition: none; }
 }
+
+.filtros { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: end; margin-bottom: 1.2rem; }
+.filtros label { display: grid; gap: .3rem; color: var(--muted); font-size: .85rem; }
+.filtros select { min-height: 2.75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); color: var(--ink); padding: .5rem .8rem; font: inherit; }

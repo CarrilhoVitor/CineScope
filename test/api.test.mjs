@@ -139,6 +139,38 @@ describe("sucesso e cache", () => {
         assert.equal(chamadas[0].url.searchParams.get("page"), "3");
     });
 
+    test("gênero combina década, nota mínima e ordenação por nota", async () => {
+        mockFetch(ok());
+        await catalogo(requisicao("/api/catalog?type=genre&genre=27&decada=1990&nota=7&ordem=nota"));
+        const { url } = chamadas[0];
+        assert.equal(url.searchParams.get("with_genres"), "27");
+        assert.equal(url.searchParams.get("primary_release_date.gte"), "1990-01-01");
+        assert.equal(url.searchParams.get("primary_release_date.lte"), "1999-12-31");
+        assert.equal(url.searchParams.get("vote_average.gte"), "7");
+        assert.equal(url.searchParams.get("sort_by"), "vote_average.desc");
+        // Piso de votos da ordenação por nota vence o da nota mínima.
+        assert.equal(url.searchParams.get("vote_count.gte"), "200");
+    });
+
+    test("ordenação por lançamento só traz filme já lançado", async () => {
+        mockFetch(ok());
+        await catalogo(requisicao("/api/catalog?type=genre&genre=28&ordem=lancamento&decada=2020"));
+        const { url } = chamadas[0];
+        assert.equal(url.searchParams.get("sort_by"), "primary_release_date.desc");
+        assert.equal(url.searchParams.get("primary_release_date.gte"), "2020-01-01");
+        assert.ok(url.searchParams.get("primary_release_date.lte") <=
+            new Date().toISOString().slice(0, 10));
+    });
+
+    test("filtros inválidos respondem 400 sem chamar o TMDB", async () => {
+        mockFetch(ok());
+        for (const filtro of ["ordem=aleatoria", "decada=1995", "decada=1800", "nota=5", "nota=9", "nota=abc"]) {
+            const resposta = await catalogo(requisicao(`/api/catalog?type=genre&genre=28&${filtro}`));
+            assert.equal(resposta.status, 400, filtro);
+        }
+        assert.equal(chamadas.length, 0);
+    });
+
     test("busca apara espaços, repassa query e usa cache curto", async () => {
         mockFetch(ok());
         const resposta = await busca(requisicao("/api/search?query=%20duna%20"));
