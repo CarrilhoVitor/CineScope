@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap");
-
 :root {
     color-scheme: dark;
     --bg: #100f0e;
@@ -108,3 +106,16 @@ footer { border-top: 1px solid var(--line); margin-top: 2rem; color: var(--muted
 .carregar-mais:disabled { opacity: .6; cursor: wait; }
 #search-count { margin-bottom: 1rem; }
 #search-feedback, #genre-feedback { margin-top: 1rem; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.poster { position: relative; }
+.poster-vazio { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--muted); font: 600 1rem "Space Grotesk", sans-serif; }
+.skeleton-card .poster { margin-bottom: .6rem; }
+.skeleton-bloco, .skeleton-linha { background: linear-gradient(100deg, var(--surface) 40%, #2b251f 50%, var(--surface) 60%); background-size: 200% 100%; animation: skeleton-pulso 1.4s ease-in-out infinite; }
+.skeleton-linha { height: .9rem; border-radius: .3rem; margin-bottom: .45rem; }
+.skeleton-linha.curta { width: 55%; }
+@keyframes skeleton-pulso { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-bloco, .skeleton-linha { animation: none; }
+    .poster { transition: none; }
+}

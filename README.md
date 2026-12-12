@@ -18,6 +18,7 @@ O servidor local da Vercel atende as páginas e as rotas `/api/*`. Para publicar
 - `js/favoritos.js` cuida da Minha lista no `localStorage` (chave `cinescope:minha-lista:v1`), com validação dos dados salvos e backup em JSON. `js/detalhes.js` extrai trailer, provedores do Brasil e classificação indicativa da resposta do TMDB.
 - `api/catalog.mjs`, `api/search.mjs` e `api/movie.mjs` são as rotas do servidor. Elas validam os parâmetros e delegam a consulta ao `lib/tmdb.mjs`, que concentra a credencial (variável de ambiente), o timeout, o cache por rota e a tradução de erros do TMDB (incluindo `429` com `Retry-After`).
 - `vercel.json` define os headers de segurança (CSP, `nosniff`, `Referrer-Policy` etc.).
+- `manifest.json` + `icon.svg`/`icon-maskable.svg` tornam o CineScope instalável (Adicionar à Tela de Início no iPhone, em tela cheia e com o tema escuro). Não há service worker: o catálogo continua sempre online e atualizado.
 
 ## Testes
 

@@ -10,15 +10,49 @@ export function nota(filme) {
     return `${(filme.vote_average / 2).toFixed(1).replace(".", ",")}/5`;
 }
 
-export function carregarImagem(img, caminho, tamanho) {
+// opcoes.larguras: tamanhos TMDB para srcset (ex.: [185, 342, 500]);
+// opcoes.sizes: quanto da tela a imagem ocupa, para o navegador escolher.
+export function carregarImagem(img, caminho, tamanho, opcoes = {}) {
     const url = imagemTmdb(caminho, tamanho);
     img.hidden = !url;
     if (!url) return;
     img.addEventListener("error", () => { img.hidden = true; }, { once: true });
+    if (opcoes.larguras?.length) {
+        img.srcset = opcoes.larguras
+            .map(largura => `${imagemTmdb(caminho, `w${largura}`)} ${largura}w`)
+            .join(", ");
+        if (opcoes.sizes) img.sizes = opcoes.sizes;
+    }
     img.src = url;
 }
 
+// Cards fantasma enquanto carrega: mesma grade e proporção dos cards reais,
+// então nada pula quando os filmes chegam.
+export function skeleton(container, quantidade = 6) {
+    container.setAttribute("aria-busy", "true");
+    const aviso = document.createElement("p");
+    aviso.className = "sr-only";
+    aviso.setAttribute("role", "status");
+    aviso.textContent = "Carregando filmes…";
+    const fantasmas = [aviso];
+    for (let i = 0; i < quantidade; i++) {
+        const fantasma = document.createElement("div");
+        fantasma.className = "skeleton-card";
+        fantasma.setAttribute("aria-hidden", "true");
+        const poster = document.createElement("div");
+        poster.className = "poster skeleton-bloco";
+        const titulo = document.createElement("div");
+        titulo.className = "skeleton-linha";
+        const meta = document.createElement("div");
+        meta.className = "skeleton-linha curta";
+        fantasma.append(poster, titulo, meta);
+        fantasmas.push(fantasma);
+    }
+    container.replaceChildren(...fantasmas);
+}
+
 export function estado(container, mensagem, repetir) {
+    container.removeAttribute("aria-busy");
     const bloco = document.createElement("div");
     bloco.className = "state";
     const texto = document.createElement("p");
@@ -79,8 +113,18 @@ function criarCard(filme, opcoes = {}) {
     img.alt = "";
     img.loading = "lazy";
     img.decoding = "async";
-    carregarImagem(img, filme.poster_path, "w342");
+    carregarImagem(img, filme.poster_path, "w342", {
+        larguras: [185, 342, 500],
+        sizes: "(max-width: 640px) 45vw, (max-width: 1000px) 23vw, 15vw"
+    });
     poster.append(img);
+    if (img.hidden) {
+        // Sem pôster: o título ocupa o espaço em vez de um buraco vazio.
+        const vazio = document.createElement("span");
+        vazio.className = "poster-vazio";
+        vazio.textContent = filme.title;
+        poster.append(vazio);
+    }
     const titulo = document.createElement("h3");
     titulo.textContent = filme.title;
     const meta = document.createElement("p");
@@ -93,6 +137,7 @@ function criarCard(filme, opcoes = {}) {
 }
 
 export function cards(container, filmes, vazio = "Nenhum filme disponível.", opcoes = {}) {
+    container.removeAttribute("aria-busy");
     container.replaceChildren();
     if (!filmes.length) return estado(container, vazio);
     for (const filme of filmes) container.append(criarCard(filme, opcoes));

@@ -1,5 +1,5 @@
 import { consultar } from "./api.js";
-import { ano, nota, carregarImagem, estado, cards, adicionarCards } from "./cards.js";
+import { ano, nota, carregarImagem, estado, cards, adicionarCards, skeleton } from "./cards.js";
 import {
     EVENTO_LISTA, definirEstado, exportarLista, importarLista, lerLista
 } from "./favoritos.js";
@@ -47,7 +47,8 @@ function mostrarFeedback(elemento, mensagem) {
 function destaque(filmes) {
     const filme = filmes.find(item => item.backdrop_path && item.overview);
     if (!filme) return;
-    carregarImagem(document.querySelector("#backdrop"), filme.backdrop_path, "w1280");
+    carregarImagem(document.querySelector("#backdrop"), filme.backdrop_path, "w1280",
+        { larguras: [780, 1280], sizes: "100vw" });
     document.querySelector("#hero-title").textContent = filme.title;
     document.querySelector("#overview").textContent = filme.overview;
     const meta = document.querySelector("#hero-meta");
@@ -60,7 +61,7 @@ function destaque(filmes) {
 
 async function carregarLista(tipo) {
     const container = document.getElementById(tipo);
-    estado(container, "Carregando filmes…");
+    skeleton(container);
     try {
         const { results } = await consultar("catalog", { type: tipo });
         cards(container, results.slice(0, 6));
@@ -95,7 +96,7 @@ async function selecionarGenero(botao, id, atualizarUrl = true) {
     }
     mostrarFeedback(generoFeedback, "");
     atualizarBotaoMais(generoMais, paginacaoGenero);
-    estado(filmesGenero, "Carregando filmes…");
+    skeleton(filmesGenero, 12);
     try {
         const filmes = await buscarPaginaGenero(1, controller);
         if (filmes) cards(filmesGenero, filmes);
@@ -201,7 +202,7 @@ async function atualizarPagina(moverFoco = false) {
     mostrarFeedback(buscaContagem, "");
     mostrarFeedback(buscaFeedback, "");
     atualizarBotaoMais(buscaMais, paginacaoBusca);
-    estado(buscaGrade, "Buscando filmes…");
+    skeleton(buscaGrade, 12);
 
     try {
         const resultado = await buscarPaginaBusca(1, controller);
