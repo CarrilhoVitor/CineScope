@@ -121,8 +121,17 @@ function exibirDetalhes(filme) {
         botaoTrailer.hidden = false;
     }
     exibirOndeAssistir(filme);
-    carregarImagem(document.querySelector("#poster"), filme.poster_path, "w500");
-    carregarImagem(document.querySelector("#backdrop"), filme.backdrop_path, "w1280");
+    const poster = document.querySelector("#poster");
+    carregarImagem(poster, filme.poster_path, "w500",
+        { larguras: [342, 500, 780], sizes: "(max-width: 640px) 8rem, 20rem" });
+    if (poster.hidden && !poster.parentElement.querySelector(".poster-vazio")) {
+        const vazio = document.createElement("span");
+        vazio.className = "poster-vazio";
+        vazio.textContent = filme.title;
+        poster.parentElement.append(vazio);
+    }
+    carregarImagem(document.querySelector("#backdrop"), filme.backdrop_path, "w1280",
+        { larguras: [780, 1280], sizes: "100vw" });
     exibirElenco(filme.credits?.cast || []);
     const recomendados = filme.recommendations?.results || [];
     const similares = filme.similar?.results || [];
