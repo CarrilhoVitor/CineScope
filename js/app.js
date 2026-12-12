@@ -1,5 +1,8 @@
 import { consultar } from "./api.js";
 import { ano, nota, carregarImagem, estado, cards } from "./cards.js";
+import {
+    EVENTO_LISTA, definirEstado, exportarLista, importarLista, lerLista
+} from "./favoritos.js";
 
 const busca = document.querySelector("#search-form input");
 const buscaSecao = document.querySelector("#search-results");
@@ -115,3 +118,92 @@ busca.form.addEventListener("submit", event => {
 window.addEventListener("popstate", () => atualizarPagina());
 atualizarPagina();
 carregarGeneros();
+
+// --- Minha lista -----------------------------------------------------------
+
+const listaFilmes = document.querySelector("#lista-filmes");
+const listaFiltros = document.querySelector("#lista-filtros");
+const listaFeedback = document.querySelector("#lista-feedback");
+let filtroLista = "todos";
+
+const ROTULOS_FILTRO = {
+    todos: "Todos",
+    "quero-assistir": "Quero assistir",
+    assistido: "Assistidos"
+};
+
+function mostrarFeedback(mensagem) {
+    listaFeedback.textContent = mensagem;
+    listaFeedback.hidden = !mensagem;
+}
+
+function renderizarMinhaLista() {
+    const itens = lerLista();
+    for (const botao of listaFiltros.querySelectorAll("button")) {
+        const filtro = botao.dataset.filtro;
+        const total = filtro === "todos"
+            ? itens.length
+            : itens.filter(item => item.estado === filtro).length;
+        botao.textContent = `${ROTULOS_FILTRO[filtro]} (${total})`;
+        botao.setAttribute("aria-pressed", String(filtro === filtroLista));
+    }
+
+    const visiveis = filtroLista === "todos"
+        ? itens
+        : itens.filter(item => item.estado === filtroLista);
+    const vazio = itens.length
+        ? "Nenhum filme neste filtro ainda."
+        : "Sua lista está vazia. Toque no marcador de um filme para salvar em “quero assistir”.";
+    cards(listaFilmes, visiveis, vazio, {
+        aoRenderizar(embrulho, filme) {
+            const alternar = document.createElement("button");
+            alternar.type = "button";
+            alternar.className = "lista-alternar";
+            alternar.textContent = filme.estado === "assistido"
+                ? "Voltar para quero assistir"
+                : "Marcar como assistido";
+            alternar.addEventListener("click", () => {
+                definirEstado(filme, filme.estado === "assistido" ? "quero-assistir" : "assistido");
+            });
+            embrulho.append(alternar);
+        }
+    });
+}
+
+listaFiltros.addEventListener("click", event => {
+    const botao = event.target.closest("button[data-filtro]");
+    if (!botao) return;
+    filtroLista = botao.dataset.filtro;
+    renderizarMinhaLista();
+});
+
+// Qualquer salvar/remover (cards, ficha, importação) atualiza a seção.
+window.addEventListener(EVENTO_LISTA, renderizarMinhaLista);
+renderizarMinhaLista();
+
+document.querySelector("#exportar-lista").addEventListener("click", () => {
+    if (!lerLista().length) return mostrarFeedback("Nada para exportar: sua lista está vazia.");
+    const blob = new Blob([exportarLista()], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "cinescope-minha-lista.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+    mostrarFeedback("Backup exportado.");
+});
+
+const arquivoLista = document.querySelector("#arquivo-lista");
+document.querySelector("#importar-lista").addEventListener("click", () => arquivoLista.click());
+arquivoLista.addEventListener("change", async () => {
+    const arquivo = arquivoLista.files[0];
+    arquivoLista.value = "";
+    if (!arquivo) return;
+    try {
+        const { importados, jaEstavam } = importarLista(await arquivo.text());
+        mostrarFeedback(importados
+            ? `${importados} filme(s) importado(s)${jaEstavam ? `, ${jaEstavam} já estava(m) na lista` : ""}.`
+            : "Nenhum filme novo: todos já estavam na sua lista.");
+    } catch (erro) {
+        mostrarFeedback(erro.message);
+    }
+});

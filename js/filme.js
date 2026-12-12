@@ -1,5 +1,6 @@
 import { consultar } from "./api.js";
 import { ano, nota, carregarImagem, cards, estado } from "./cards.js";
+import { EVENTO_LISTA, definirEstado, estadoDoFilme } from "./favoritos.js";
 
 const id = new URLSearchParams(location.search).get("id");
 const status = document.querySelector("#status");
@@ -25,6 +26,29 @@ function exibirElenco(atores) {
     }
 }
 
+// Botões "Quero assistir" / "Já assisti": tocar no estado ativo remove da lista.
+function ligarBotoesLista(filme) {
+    const botoes = {
+        "quero-assistir": document.querySelector("#btn-quero-assistir"),
+        assistido: document.querySelector("#btn-assistido")
+    };
+    const atualizar = () => {
+        const atual = estadoDoFilme(filme.id);
+        for (const [estadoBotao, botao] of Object.entries(botoes)) {
+            const ativo = atual === estadoBotao;
+            botao.setAttribute("aria-pressed", String(ativo));
+            botao.classList.toggle("ativo", ativo);
+        }
+    };
+    for (const [estadoBotao, botao] of Object.entries(botoes)) {
+        botao.addEventListener("click", () => {
+            definirEstado(filme, estadoDoFilme(filme.id) === estadoBotao ? null : estadoBotao);
+        });
+    }
+    window.addEventListener(EVENTO_LISTA, atualizar);
+    atualizar();
+}
+
 function exibirDetalhes(filme) {
     document.title = `${filme.title} | CineScope`;
     document.querySelector("#titulo").textContent = filme.title;
@@ -44,6 +68,7 @@ function exibirDetalhes(filme) {
         avaliacao.append(estrelas);
     }
     avaliacao.append(nota(filme));
+    ligarBotoesLista(filme);
     carregarImagem(document.querySelector("#poster"), filme.poster_path, "w500");
     carregarImagem(document.querySelector("#backdrop"), filme.backdrop_path, "w1280");
     exibirElenco(filme.credits?.cast || []);

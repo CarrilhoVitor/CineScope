@@ -7,7 +7,7 @@
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header><div class="wrap nav">
 <a class="logo" href="./index.html"><i aria-hidden="true"></i>Cine<span>Scope</span></a>
-<nav aria-label="Navegação principal"><a href="./index.html" aria-current="page">Início</a><a href="#generos">Gêneros</a></nav>
+<nav aria-label="Navegação principal"><a href="./index.html" aria-current="page">Início</a><a href="#minha-lista">Minha lista</a><a href="#generos">Gêneros</a></nav>
 <form id="search-form" role="search"><input type="search" name="q" aria-label="Nome do filme" placeholder="Buscar filmes" maxlength="150" required><button>Buscar</button></form>
 </div></header>
 <main id="conteudo">
@@ -23,6 +23,18 @@
 <section class="shelf"><h2>Mais bem avaliados</h2><div class="grid" id="top_rated"></div></section>
 <section class="shelf"><h2>Próximos lançamentos</h2><div class="grid" id="upcoming"></div></section>
 </div></div>
+<section id="minha-lista" class="wrap shelf" aria-labelledby="minha-lista-titulo">
+<div class="heading"><h2 id="minha-lista-titulo">Minha lista</h2>
+<div class="lista-acoes"><button type="button" id="exportar-lista">Exportar backup</button><button type="button" id="importar-lista">Importar backup</button><input type="file" id="arquivo-lista" accept="application/json,.json" hidden></div></div>
+<div id="lista-filtros" role="group" aria-label="Filtrar minha lista">
+<button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+<button type="button" data-filtro="quero-assistir" aria-pressed="false">Quero assistir</button>
+<button type="button" data-filtro="assistido" aria-pressed="false">Assistidos</button>
+</div>
+<p id="lista-feedback" class="meta" role="status" hidden></p>
+<div id="lista-filmes" class="grid"></div>
+<p class="lista-nota">Sua lista fica salva só neste navegador, sem conta. Use o backup para levar para outro aparelho.</p>
+</section>
 <section id="generos" class="wrap shelf"><h2>Explore por gênero</h2><div id="genre-list" role="group" aria-label="Gêneros de filmes"></div><div id="genre-movies" class="grid"></div></section>
 </main>
 <footer><div class="wrap credits"><a href="https://www.themoviedb.org"><img src="./assets/images/tmdb.svg" alt="TMDB" width="42" height="30"></a><p>Este produto utiliza a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p></div></footer>

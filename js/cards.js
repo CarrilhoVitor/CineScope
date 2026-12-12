@@ -1,4 +1,5 @@
 import { imagemTmdb } from "./api.js";
+import { EVENTO_LISTA, alternarLista, estadoDoFilme } from "./favoritos.js";
 
 export function ano(filme) {
     return filme.release_date?.slice(0, 4);
@@ -34,10 +35,44 @@ export function estado(container, mensagem, repetir) {
     container.replaceChildren(bloco);
 }
 
-export function cards(container, filmes, vazio = "Nenhum filme disponível.") {
+const ICONE_SALVAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>';
+const ICONE_ASSISTIDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// Botão de salvar fora do link do card (botão dentro de <a> é inválido).
+// Fora da lista: entra como "quero assistir". Dentro: sai da lista.
+// Assistido ganha um "check" em vez do marcador.
+export function botaoLista(filme) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "fav-btn";
+    const atualizar = () => {
+        const atual = estadoDoFilme(filme.id);
+        botao.innerHTML = atual === "assistido" ? ICONE_ASSISTIDO : ICONE_SALVAR;
+        botao.classList.toggle("ativo", Boolean(atual));
+        botao.setAttribute("aria-pressed", String(Boolean(atual)));
+        const rotulo = atual
+            ? `Remover ${filme.title} da minha lista`
+            : `Salvar ${filme.title} em quero assistir`;
+        botao.setAttribute("aria-label", rotulo);
+        botao.title = rotulo;
+    };
+    botao.addEventListener("click", () => alternarLista(filme));
+    const sincronizar = () => {
+        // Card saiu da tela numa re-renderização: para de escutar.
+        if (!botao.isConnected) return window.removeEventListener(EVENTO_LISTA, sincronizar);
+        atualizar();
+    };
+    window.addEventListener(EVENTO_LISTA, sincronizar);
+    atualizar();
+    return botao;
+}
+
+export function cards(container, filmes, vazio = "Nenhum filme disponível.", opcoes = {}) {
     container.replaceChildren();
     if (!filmes.length) return estado(container, vazio);
     for (const filme of filmes) {
+        const embrulho = document.createElement("div");
+        embrulho.className = "movie-card-wrap";
         const link = document.createElement("a");
         link.className = "movie-card";
         link.href = `./filme.html?id=${encodeURIComponent(filme.id)}`;
@@ -55,6 +90,8 @@ export function cards(container, filmes, vazio = "Nenhum filme disponível.") {
         meta.className = "meta";
         meta.textContent = [ano(filme), nota(filme)].filter(Boolean).join(" · ");
         link.append(poster, titulo, meta);
-        container.append(link);
+        embrulho.append(link, botaoLista(filme));
+        opcoes.aoRenderizar?.(embrulho, filme);
+        container.append(embrulho);
     }
 }
