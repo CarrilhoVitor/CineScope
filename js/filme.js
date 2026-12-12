@@ -99,7 +99,13 @@ function exibirDetalhes(filme) {
     const classificacao = classificacaoBR(filme.release_dates);
     document.querySelector("#metadados").textContent =
         [ano(filme), duracao, classificacao, generos].filter(Boolean).join(" · ");
-    document.querySelector("#sinopse").textContent = filme.overview || "Sinopse em português indisponível.";
+    document.querySelector("#sinopse").textContent = filme.overview || "Sinopse indisponível.";
+    document.querySelector("#sinopse-aviso").hidden = !filme.sinopse_em_ingles;
+    const tituloOriginal = document.querySelector("#titulo-original");
+    if (filme.original_title && filme.original_title !== filme.title) {
+        tituloOriginal.textContent = `Título original: ${filme.original_title}`;
+        tituloOriginal.hidden = false;
+    }
     const diretores = (filme.credits?.crew || []).filter(pessoa => pessoa.job === "Director");
     if (diretores.length) document.querySelector("#diretor").textContent = `Direção de ${diretores.map(pessoa => pessoa.name).join(", ")}`;
 
