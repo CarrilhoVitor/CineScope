@@ -29,3 +29,22 @@
 .lista-botoes { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
 .lista-botoes button { border-radius: 2rem; }
 .lista-botoes button.ativo { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+
+.lista-botoes .trailer {
+    display: inline-flex; align-items: center; min-height: 2.75rem;
+    padding: .5rem 1rem; border: 1px solid var(--accent); border-radius: 2rem;
+    color: var(--accent); font-weight: 700; text-decoration: none;
+}
+.lista-botoes .trailer:hover { background: var(--accent); color: var(--bg); }
+.provedores-grupo { margin-bottom: 1.1rem; }
+.provedores-grupo h3 { font-size: 1rem; color: var(--muted); margin-bottom: .55rem; }
+.provedores-lista { display: flex; flex-wrap: wrap; gap: .55rem; list-style: none; margin: 0; padding: 0; }
+.provedor {
+    display: inline-flex; align-items: center; gap: .55rem;
+    padding: .4rem .8rem .4rem .4rem; border: 1px solid var(--line);
+    border-radius: 2rem; background: var(--surface); text-decoration: none;
+    font-size: .925rem; font-weight: 600;
+}
+a.provedor:hover { border-color: var(--accent); }
+.provedor img { width: 2.25rem; height: 2.25rem; border-radius: 50%; object-fit: cover; }
+.provedores-nota { color: var(--muted); font-size: .875rem; }

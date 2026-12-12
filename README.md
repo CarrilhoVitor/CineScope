@@ -1,6 +1,6 @@
 # CineScope
 
-Catálogo de filmes em português brasileiro. Explore o destaque da semana, os títulos populares e mais bem avaliados, os próximos lançamentos no Brasil e as listas por gênero. Pesquise por título e abra a ficha de cada filme para ver sinopse, nota, elenco e recomendações. Salve filmes em **Minha lista** ("quero assistir" ou "assistido") pelo marcador nos cards ou pelos botões na ficha — a lista fica só neste navegador, sem conta, com exportação/importação de backup em JSON para levar para outro aparelho.
+Catálogo de filmes em português brasileiro. Explore o destaque da semana, os títulos populares e mais bem avaliados, os próximos lançamentos no Brasil e as listas por gênero. Pesquise por título e abra a ficha de cada filme para ver sinopse, nota, classificação indicativa, trailer, onde assistir no Brasil (streaming, aluguel e compra), elenco e recomendações. Salve filmes em **Minha lista** ("quero assistir" ou "assistido") pelo marcador nos cards ou pelos botões na ficha — a lista fica só neste navegador, sem conta, com exportação/importação de backup em JSON para levar para outro aparelho.
 
 ## Rodar localmente
 
@@ -15,7 +15,7 @@ O servidor local da Vercel atende as páginas e as rotas `/api/*`. Para publicar
 - `index.html` e `js/app.js` cuidam da descoberta, da busca por nome e do filtro por gênero. A consulta fica no parâmetro `q` da URL.
 - `filme.html` e `js/filme.js` usam o parâmetro `id` para abrir a ficha do filme. As estrelas exibem a nota do TMDB convertida de 0–10 para 0–5.
 - `js/api.js` concentra as requisições do navegador. `js/cards.js` compartilha os cards e estados da interface entre as duas páginas.
-- `js/favoritos.js` cuida da Minha lista no `localStorage` (chave `cinescope:minha-lista:v1`), com validação dos dados salvos e backup em JSON.
+- `js/favoritos.js` cuida da Minha lista no `localStorage` (chave `cinescope:minha-lista:v1`), com validação dos dados salvos e backup em JSON. `js/detalhes.js` extrai trailer, provedores do Brasil e classificação indicativa da resposta do TMDB.
 - `api/catalog.mjs`, `api/search.mjs` e `api/movie.mjs` são as rotas do servidor. Elas validam os parâmetros e delegam a consulta ao `lib/tmdb.mjs`, que concentra a credencial (variável de ambiente), o timeout, o cache por rota e a tradução de erros do TMDB (incluindo `429` com `Retry-After`).
 - `vercel.json` define os headers de segurança (CSP, `nosniff`, `Referrer-Policy` etc.).
 
