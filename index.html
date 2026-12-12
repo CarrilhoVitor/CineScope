@@ -61,7 +61,36 @@
 <div id="lista-filmes" class="grid"></div>
 <p class="lista-nota">Sua lista fica salva só neste navegador, sem conta. Use o backup para levar para outro aparelho.</p>
 </section>
-<section id="generos" class="wrap shelf"><h2>Explore por gênero</h2><div id="genre-list" role="group" aria-label="Gêneros de filmes"></div><div id="genre-movies" class="grid"></div>
+<section id="generos" class="wrap shelf"><h2>Explore por gênero</h2><div id="genre-list" role="group" aria-label="Gêneros de filmes"></div>
+<div class="filtros">
+<label>Ordenar por
+<select id="filtro-ordem">
+<option value="popularidade">Popularidade</option>
+<option value="nota">Melhor nota</option>
+<option value="lancamento">Lançamento recente</option>
+</select></label>
+<label>Década
+<select id="filtro-decada">
+<option value="">Qualquer época</option>
+<option value="2020">Anos 2020</option>
+<option value="2010">Anos 2010</option>
+<option value="2000">Anos 2000</option>
+<option value="1990">Anos 1990</option>
+<option value="1980">Anos 1980</option>
+<option value="1970">Anos 1970</option>
+<option value="1960">Anos 1960</option>
+<option value="1950">Anos 1950</option>
+</select></label>
+<label>Nota mínima
+<select id="filtro-nota">
+<option value="">Qualquer nota</option>
+<option value="6">3/5 ou mais</option>
+<option value="7">3,5/5 ou mais</option>
+<option value="8">4/5 ou mais</option>
+</select></label>
+<button type="button" id="filtro-limpar" hidden>Limpar filtros</button>
+</div>
+<div id="genre-movies" class="grid"></div>
 <p id="genre-feedback" class="meta" role="status" hidden></p>
 <button type="button" id="genre-more" class="carregar-mais" hidden>Carregar mais</button></section>
 </main>

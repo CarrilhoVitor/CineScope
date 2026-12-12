@@ -13,6 +13,10 @@ const buscaMais = document.querySelector("#search-more");
 const listaGeneros = document.querySelector("#genre-list");
 const filmesGenero = document.querySelector("#genre-movies");
 const generoFeedback = document.querySelector("#genre-feedback");
+const filtroOrdem = document.querySelector("#filtro-ordem");
+const filtroDecada = document.querySelector("#filtro-decada");
+const filtroNota = document.querySelector("#filtro-nota");
+const filtroLimpar = document.querySelector("#filtro-limpar");
 const generoMais = document.querySelector("#genre-more");
 let buscaAtual;
 let generoAtual;
@@ -71,9 +75,43 @@ async function carregarLista(tipo) {
     }
 }
 
+function filtrosAtuais() {
+    return { ordem: filtroOrdem.value, decada: filtroDecada.value, nota: filtroNota.value };
+}
+
+function temFiltroAtivo(filtros = filtrosAtuais()) {
+    return filtros.ordem !== "popularidade" || Boolean(filtros.decada) || Boolean(filtros.nota);
+}
+
+function atualizarBotaoLimpar() {
+    filtroLimpar.hidden = !temFiltroAtivo();
+}
+
+function filtrosDaUrl() {
+    const params = new URL(location.href).searchParams;
+    const valido = (select, valor) =>
+        [...select.options].some(opcao => opcao.value === valor) ? valor : select.options[0].value;
+    return {
+        ordem: valido(filtroOrdem, params.get("ordem") || "popularidade"),
+        decada: valido(filtroDecada, params.get("decada") || ""),
+        nota: valido(filtroNota, params.get("nota") || "")
+    };
+}
+
+function aplicarFiltros(filtros) {
+    filtroOrdem.value = filtros.ordem;
+    filtroDecada.value = filtros.decada;
+    filtroNota.value = filtros.nota;
+    atualizarBotaoLimpar();
+}
+
 async function buscarPaginaGenero(pagina, controller) {
-    const dados = await consultar("catalog",
-        { type: "genre", genre: generoSelecionado, page: pagina }, controller.signal);
+    const filtros = filtrosAtuais();
+    const params = { type: "genre", genre: generoSelecionado, page: pagina };
+    if (filtros.ordem !== "popularidade") params.ordem = filtros.ordem;
+    if (filtros.decada) params.decada = filtros.decada;
+    if (filtros.nota) params.nota = filtros.nota;
+    const dados = await consultar("catalog", params, controller.signal);
     if (controller.signal.aborted) return null;
     paginacaoGenero.pagina = dados.page || pagina;
     paginacaoGenero.totalPaginas = dados.total_pages || paginacaoGenero.pagina;
@@ -91,7 +129,12 @@ async function selecionarGenero(botao, id, atualizarUrl = true) {
     }
     if (atualizarUrl) {
         const url = new URL(location.href);
+        const filtros = filtrosAtuais();
         url.searchParams.set("genero", id);
+        for (const [chave, valor] of Object.entries(filtros)) {
+            if (valor && valor !== "popularidade") url.searchParams.set(chave, valor);
+            else url.searchParams.delete(chave);
+        }
         history.pushState(null, "", url);
     }
     mostrarFeedback(generoFeedback, "");
@@ -99,7 +142,9 @@ async function selecionarGenero(botao, id, atualizarUrl = true) {
     skeleton(filmesGenero, 12);
     try {
         const filmes = await buscarPaginaGenero(1, controller);
-        if (filmes) cards(filmesGenero, filmes);
+        if (filmes) cards(filmesGenero, filmes, temFiltroAtivo()
+            ? "Nenhum filme bate com essa combinação. Tenta afrouxar os filtros."
+            : "Nenhum filme disponível.");
     } catch (erro) {
         if (!controller.signal.aborted) {
             estado(filmesGenero, erro.message, () => selecionarGenero(botao, id, false));
@@ -135,11 +180,29 @@ function generoDaUrl() {
 function sincronizarGeneroDaUrl() {
     if (!generosCarregados.length) return;
     const genero = generoDaUrl();
-    if (genero && genero.id !== generoSelecionado) {
+    const filtrosUrl = filtrosDaUrl();
+    const filtrosMudaram = JSON.stringify(filtrosUrl) !== JSON.stringify(filtrosAtuais());
+    if (filtrosMudaram) aplicarFiltros(filtrosUrl);
+    if (genero && (genero.id !== generoSelecionado || filtrosMudaram)) {
         const botao = listaGeneros.querySelector(`button[data-genero="${genero.id}"]`);
         selecionarGenero(botao, genero.id, false);
     }
 }
+
+function recarregarGenero() {
+    atualizarBotaoLimpar();
+    if (!generoSelecionado) return;
+    const botao = listaGeneros.querySelector(`button[data-genero="${generoSelecionado}"]`);
+    selecionarGenero(botao, generoSelecionado);
+}
+
+for (const select of [filtroOrdem, filtroDecada, filtroNota]) {
+    select.addEventListener("change", recarregarGenero);
+}
+filtroLimpar.addEventListener("click", () => {
+    aplicarFiltros({ ordem: "popularidade", decada: "", nota: "" });
+    recarregarGenero();
+});
 
 async function carregarGeneros() {
     estado(listaGeneros, "Carregando gêneros…");
@@ -157,6 +220,7 @@ async function carregarGeneros() {
             botao.addEventListener("click", () => selecionarGenero(botao, genero.id));
             listaGeneros.append(botao);
         }
+        aplicarFiltros(filtrosDaUrl());
         const inicial = generoDaUrl();
         selecionarGenero(
             listaGeneros.querySelector(`button[data-genero="${inicial.id}"]`),
