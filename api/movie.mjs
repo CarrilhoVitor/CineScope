@@ -9,7 +9,10 @@ export async function GET(request) {
     }
 
     return consultarTmdb(`movie/${id}`, {
-        append_to_response: "credits,recommendations,similar"
+        // videos: trailer (pt-BR, com inglês de reserva); watch/providers:
+        // onde assistir; release_dates: classificação indicativa por país.
+        append_to_response: "credits,recommendations,similar,videos,watch/providers,release_dates",
+        include_video_language: "pt-BR,en"
     }, {
         cache: CACHE.filme,
         mensagemErro: "Não foi possível carregar o filme.",

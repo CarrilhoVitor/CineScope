@@ -135,9 +135,10 @@ describe("sucesso e cache", () => {
         assert.equal(resposta.status, 200);
         assert.equal(resposta.headers.get("cache-control"), CACHE.filme);
         assert.equal(chamadas[0].url.pathname, "/3/movie/693134");
+        assert.equal(chamadas[0].url.searchParams.get("include_video_language"), "pt-BR,en");
         assert.equal(
             chamadas[0].url.searchParams.get("append_to_response"),
-            "credits,recommendations,similar"
+            "credits,recommendations,similar,videos,watch/providers,release_dates"
         );
     });
 });

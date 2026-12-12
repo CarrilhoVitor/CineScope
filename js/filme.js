@@ -1,6 +1,7 @@
 import { consultar } from "./api.js";
 import { ano, nota, carregarImagem, cards, estado } from "./cards.js";
 import { EVENTO_LISTA, definirEstado, estadoDoFilme } from "./favoritos.js";
+import { classificacaoBR, escolherTrailer, provedoresBR } from "./detalhes.js";
 
 const id = new URLSearchParams(location.search).get("id");
 const status = document.querySelector("#status");
@@ -49,12 +50,55 @@ function ligarBotoesLista(filme) {
     atualizar();
 }
 
+function exibirOndeAssistir(filme) {
+    const { link, grupos } = provedoresBR(filme["watch/providers"]);
+    if (!grupos.length) return;
+    const container = document.querySelector("#provedores");
+    for (const grupo of grupos) {
+        const bloco = document.createElement("div");
+        bloco.className = "provedores-grupo";
+        const rotulo = document.createElement("h3");
+        rotulo.textContent = grupo.rotulo;
+        const lista = document.createElement("ul");
+        lista.className = "provedores-lista";
+        for (const provedor of grupo.provedores) {
+            const item = document.createElement("li");
+            // O TMDB não dá link direto por provedor; o link do país leva
+            // à página do filme no JustWatch com todas as opções.
+            const elemento = document.createElement(link ? "a" : "span");
+            elemento.className = "provedor";
+            if (link) {
+                elemento.href = link;
+                elemento.target = "_blank";
+                elemento.rel = "noopener noreferrer";
+            }
+            if (provedor.logo_path) {
+                const logo = new Image();
+                logo.alt = "";
+                logo.loading = "lazy";
+                logo.width = 36;
+                logo.height = 36;
+                carregarImagem(logo, provedor.logo_path, "w92");
+                elemento.append(logo);
+            }
+            elemento.append(provedor.nome);
+            item.append(elemento);
+            lista.append(item);
+        }
+        bloco.append(rotulo, lista);
+        container.append(bloco);
+    }
+    document.querySelector("#onde-assistir").hidden = false;
+}
+
 function exibirDetalhes(filme) {
     document.title = `${filme.title} | CineScope`;
     document.querySelector("#titulo").textContent = filme.title;
     const duracao = filme.runtime ? `${Math.floor(filme.runtime / 60)}h ${filme.runtime % 60}min` : "";
     const generos = filme.genres.map(genero => genero.name).join(", ");
-    document.querySelector("#metadados").textContent = [ano(filme), duracao, generos].filter(Boolean).join(" · ");
+    const classificacao = classificacaoBR(filme.release_dates);
+    document.querySelector("#metadados").textContent =
+        [ano(filme), duracao, classificacao, generos].filter(Boolean).join(" · ");
     document.querySelector("#sinopse").textContent = filme.overview || "Sinopse em português indisponível.";
     const diretores = (filme.credits?.crew || []).filter(pessoa => pessoa.job === "Director");
     if (diretores.length) document.querySelector("#diretor").textContent = `Direção de ${diretores.map(pessoa => pessoa.name).join(", ")}`;
@@ -69,6 +113,14 @@ function exibirDetalhes(filme) {
     }
     avaliacao.append(nota(filme));
     ligarBotoesLista(filme);
+    const trailer = escolherTrailer(filme.videos);
+    if (trailer) {
+        const botaoTrailer = document.querySelector("#btn-trailer");
+        botaoTrailer.href = trailer.url;
+        botaoTrailer.setAttribute("aria-label", `Assistir ao trailer de ${filme.title} no YouTube`);
+        botaoTrailer.hidden = false;
+    }
+    exibirOndeAssistir(filme);
     carregarImagem(document.querySelector("#poster"), filme.poster_path, "w500");
     carregarImagem(document.querySelector("#backdrop"), filme.backdrop_path, "w1280");
     exibirElenco(filme.credits?.cast || []);
