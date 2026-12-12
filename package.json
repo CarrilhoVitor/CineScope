@@ -1,0 +1,1 @@
+{"description":"Catálogo de filmes em português brasileiro com a API do TMDB","engines":{"node":">=20"},"name":"cinescope","private":true,"scripts":{"test":"node --test"},"type":"module"}

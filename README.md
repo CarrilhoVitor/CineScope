@@ -15,7 +15,16 @@ O servidor local da Vercel atende as páginas e as rotas `/api/*`. Para publicar
 - `index.html` e `js/app.js` cuidam da descoberta, da busca por nome e do filtro por gênero. A consulta fica no parâmetro `q` da URL.
 - `filme.html` e `js/filme.js` usam o parâmetro `id` para abrir a ficha do filme. As estrelas exibem a nota do TMDB convertida de 0–10 para 0–5.
 - `js/api.js` concentra as requisições do navegador. `js/cards.js` compartilha os cards e estados da interface entre as duas páginas.
-- `api/catalog.mjs`, `api/search.mjs` e `api/movie.mjs` consultam o TMDB no servidor, onde a credencial fica disponível como variável de ambiente.
+- `api/catalog.mjs`, `api/search.mjs` e `api/movie.mjs` são as rotas do servidor. Elas validam os parâmetros e delegam a consulta ao `lib/tmdb.mjs`, que concentra a credencial (variável de ambiente), o timeout, o cache por rota e a tradução de erros do TMDB (incluindo `429` com `Retry-After`).
+- `vercel.json` define os headers de segurança (CSP, `nosniff`, `Referrer-Policy` etc.).
+
+## Testes
+
+```sh
+npm test
+```
+
+Usa o test runner nativo do Node 20+ (`node --test`), sem dependências, sem rede e sem chave real: os testes em `test/` mockam o `fetch` e cobrem validação, cache, erros das rotas e os helpers do front. O GitHub Actions roda a mesma suíte em todo push e pull request.
 
 ## Créditos
 
