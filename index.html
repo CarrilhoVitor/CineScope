@@ -11,7 +11,11 @@
 <form id="search-form" role="search"><input type="search" name="q" aria-label="Nome do filme" placeholder="Buscar filmes" maxlength="150" required><button>Buscar</button></form>
 </div></header>
 <main id="conteudo">
-<section class="wrap shelf" id="search-results" hidden><div class="heading"><h1 tabindex="-1">Resultados da busca</h1><a href="./index.html">Voltar ao início</a></div><div class="grid"></div></section>
+<section class="wrap shelf" id="search-results" hidden><div class="heading"><h1 tabindex="-1">Resultados da busca</h1><button type="button" id="clear-search">Limpar busca</button></div>
+<p id="search-count" class="meta" role="status" hidden></p>
+<div class="grid"></div>
+<p id="search-feedback" class="meta" role="status" hidden></p>
+<button type="button" id="search-more" class="carregar-mais" hidden>Carregar mais</button></section>
 <div id="discovery">
 <section class="hero" aria-labelledby="hero-title">
 <img id="backdrop" class="backdrop" alt="" fetchpriority="high" hidden>
@@ -35,7 +39,9 @@
 <div id="lista-filmes" class="grid"></div>
 <p class="lista-nota">Sua lista fica salva só neste navegador, sem conta. Use o backup para levar para outro aparelho.</p>
 </section>
-<section id="generos" class="wrap shelf"><h2>Explore por gênero</h2><div id="genre-list" role="group" aria-label="Gêneros de filmes"></div><div id="genre-movies" class="grid"></div></section>
+<section id="generos" class="wrap shelf"><h2>Explore por gênero</h2><div id="genre-list" role="group" aria-label="Gêneros de filmes"></div><div id="genre-movies" class="grid"></div>
+<p id="genre-feedback" class="meta" role="status" hidden></p>
+<button type="button" id="genre-more" class="carregar-mais" hidden>Carregar mais</button></section>
 </main>
 <footer><div class="wrap credits"><a href="https://www.themoviedb.org"><img src="./assets/images/tmdb.svg" alt="TMDB" width="42" height="30"></a><p>Este produto utiliza a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p></div></footer>
 </body></html>

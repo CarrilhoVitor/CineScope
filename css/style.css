@@ -102,3 +102,9 @@ footer { border-top: 1px solid var(--line); margin-top: 2rem; color: var(--muted
 #lista-feedback { margin-bottom: 1rem; }
 .lista-alternar { width: 100%; margin-top: .6rem; font-size: .85rem; padding: .45rem .6rem; }
 .lista-nota { color: var(--muted); font-size: .875rem; margin-top: 1.25rem; }
+
+.carregar-mais { display: block; margin: 1.5rem auto 0; border-radius: 2rem; padding: .65rem 1.4rem; }
+.carregar-mais[hidden] { display: none; }
+.carregar-mais:disabled { opacity: .6; cursor: wait; }
+#search-count { margin-bottom: 1rem; }
+#search-feedback, #genre-feedback { margin-top: 1rem; }

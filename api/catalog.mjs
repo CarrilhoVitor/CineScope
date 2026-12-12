@@ -1,4 +1,4 @@
-import { CACHE, consultarTmdb, erroJson } from "../lib/tmdb.mjs";
+import { CACHE, consultarTmdb, erroJson, paginaPedida } from "../lib/tmdb.mjs";
 
 const rotas = {
     trending: "trending/movie/week",
@@ -20,7 +20,12 @@ export async function GET(request) {
 
     const parametros = {};
     if (tipo === "upcoming") parametros.region = "BR";
-    if (tipo === "genre") parametros.with_genres = genero;
+    if (tipo === "genre") {
+        const pagina = paginaPedida(searchParams);
+        if (!pagina) return erroJson("Página inválida.", 400);
+        parametros.with_genres = genero;
+        parametros.page = pagina;
+    }
 
     return consultarTmdb(rotas[tipo], parametros, {
         cache: tipo === "genres" ? CACHE.generos : CACHE.catalogo,

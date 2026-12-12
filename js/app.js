@@ -1,16 +1,48 @@
 import { consultar } from "./api.js";
-import { ano, nota, carregarImagem, estado, cards } from "./cards.js";
+import { ano, nota, carregarImagem, estado, cards, adicionarCards } from "./cards.js";
 import {
     EVENTO_LISTA, definirEstado, exportarLista, importarLista, lerLista
 } from "./favoritos.js";
 
 const busca = document.querySelector("#search-form input");
 const buscaSecao = document.querySelector("#search-results");
+const buscaGrade = buscaSecao.querySelector(".grid");
+const buscaContagem = document.querySelector("#search-count");
+const buscaFeedback = document.querySelector("#search-feedback");
+const buscaMais = document.querySelector("#search-more");
 const listaGeneros = document.querySelector("#genre-list");
 const filmesGenero = document.querySelector("#genre-movies");
+const generoFeedback = document.querySelector("#genre-feedback");
+const generoMais = document.querySelector("#genre-more");
 let buscaAtual;
 let generoAtual;
 let vitrineIniciada = false;
+let generosCarregados = [];
+
+// Estado de paginação de cada lista: página atual, total e ids já exibidos
+// (o TMDB pode repetir filme entre páginas quando a popularidade muda).
+function novaPaginacao() {
+    return { pagina: 0, totalPaginas: 0, ids: new Set(), carregando: false };
+}
+let paginacaoBusca = novaPaginacao();
+let paginacaoGenero = novaPaginacao();
+let generoSelecionado = null;
+
+function semDuplicados(filmes, paginacao) {
+    return filmes.filter(filme =>
+        !paginacao.ids.has(filme.id) && paginacao.ids.add(filme.id));
+}
+
+function atualizarBotaoMais(botao, paginacao) {
+    botao.hidden = paginacao.pagina >= paginacao.totalPaginas;
+    botao.disabled = paginacao.carregando;
+    botao.textContent = paginacao.carregando ? "Carregando…" : "Carregar mais";
+}
+
+function mostrarFeedback(elemento, mensagem) {
+    elemento.textContent = mensagem || "";
+    elemento.hidden = !mensagem;
+}
 
 function destaque(filmes) {
     const filme = filmes.find(item => item.backdrop_path && item.overview);
@@ -38,19 +70,73 @@ async function carregarLista(tipo) {
     }
 }
 
-async function selecionarGenero(botao, id) {
+async function buscarPaginaGenero(pagina, controller) {
+    const dados = await consultar("catalog",
+        { type: "genre", genre: generoSelecionado, page: pagina }, controller.signal);
+    if (controller.signal.aborted) return null;
+    paginacaoGenero.pagina = dados.page || pagina;
+    paginacaoGenero.totalPaginas = dados.total_pages || paginacaoGenero.pagina;
+    return semDuplicados(dados.results || [], paginacaoGenero);
+}
+
+async function selecionarGenero(botao, id, atualizarUrl = true) {
     generoAtual?.abort();
     const controller = new AbortController();
     generoAtual = controller;
+    generoSelecionado = id;
+    paginacaoGenero = novaPaginacao();
     for (const item of listaGeneros.querySelectorAll("button")) {
         item.setAttribute("aria-pressed", String(item === botao));
     }
+    if (atualizarUrl) {
+        const url = new URL(location.href);
+        url.searchParams.set("genero", id);
+        history.pushState(null, "", url);
+    }
+    mostrarFeedback(generoFeedback, "");
+    atualizarBotaoMais(generoMais, paginacaoGenero);
     estado(filmesGenero, "Carregando filmes…");
     try {
-        const { results } = await consultar("catalog", { type: "genre", genre: id }, controller.signal);
-        if (!controller.signal.aborted) cards(filmesGenero, results);
+        const filmes = await buscarPaginaGenero(1, controller);
+        if (filmes) cards(filmesGenero, filmes);
     } catch (erro) {
-        if (!controller.signal.aborted) estado(filmesGenero, erro.message, () => selecionarGenero(botao, id));
+        if (!controller.signal.aborted) {
+            estado(filmesGenero, erro.message, () => selecionarGenero(botao, id, false));
+        }
+    } finally {
+        if (!controller.signal.aborted) atualizarBotaoMais(generoMais, paginacaoGenero);
+    }
+}
+
+generoMais.addEventListener("click", async () => {
+    if (paginacaoGenero.carregando || !generoSelecionado) return;
+    const controller = new AbortController();
+    generoAtual = controller;
+    paginacaoGenero.carregando = true;
+    mostrarFeedback(generoFeedback, "");
+    atualizarBotaoMais(generoMais, paginacaoGenero);
+    try {
+        const filmes = await buscarPaginaGenero(paginacaoGenero.pagina + 1, controller);
+        if (filmes) adicionarCards(filmesGenero, filmes);
+    } catch (erro) {
+        if (!controller.signal.aborted) mostrarFeedback(generoFeedback, erro.message);
+    } finally {
+        paginacaoGenero.carregando = false;
+        if (!controller.signal.aborted) atualizarBotaoMais(generoMais, paginacaoGenero);
+    }
+});
+
+function generoDaUrl() {
+    const id = Number(new URL(location.href).searchParams.get("genero"));
+    return generosCarregados.find(genero => genero.id === id) || generosCarregados[0];
+}
+
+function sincronizarGeneroDaUrl() {
+    if (!generosCarregados.length) return;
+    const genero = generoDaUrl();
+    if (genero && genero.id !== generoSelecionado) {
+        const botao = listaGeneros.querySelector(`button[data-genero="${genero.id}"]`);
+        selecionarGenero(botao, genero.id, false);
     }
 }
 
@@ -59,19 +145,35 @@ async function carregarGeneros() {
     try {
         const { genres } = await consultar("catalog", { type: "genres" });
         if (!genres.length) return estado(listaGeneros, "Nenhum gênero disponível.");
+        generosCarregados = genres;
         listaGeneros.replaceChildren();
         for (const genero of genres) {
             const botao = document.createElement("button");
             botao.type = "button";
+            botao.dataset.genero = genero.id;
             botao.textContent = genero.name;
             botao.setAttribute("aria-pressed", "false");
             botao.addEventListener("click", () => selecionarGenero(botao, genero.id));
             listaGeneros.append(botao);
         }
-        selecionarGenero(listaGeneros.firstElementChild, genres[0].id);
+        const inicial = generoDaUrl();
+        selecionarGenero(
+            listaGeneros.querySelector(`button[data-genero="${inicial.id}"]`),
+            inicial.id, false);
     } catch (erro) {
         estado(listaGeneros, erro.message, carregarGeneros);
     }
+}
+
+let termoBusca = "";
+
+async function buscarPaginaBusca(pagina, controller) {
+    const dados = await consultar("search",
+        { query: termoBusca, page: pagina }, controller.signal);
+    if (controller.signal.aborted) return null;
+    paginacaoBusca.pagina = dados.page || pagina;
+    paginacaoBusca.totalPaginas = dados.total_pages || paginacaoBusca.pagina;
+    return { filmes: semDuplicados(dados.results || [], paginacaoBusca), total: dados.total_results };
 }
 
 async function atualizarPagina(moverFoco = false) {
@@ -81,6 +183,7 @@ async function atualizarPagina(moverFoco = false) {
     document.querySelector("#discovery").hidden = Boolean(nome);
     buscaSecao.hidden = !nome;
     if (!nome) {
+        termoBusca = "";
         if (!vitrineIniciada) {
             vitrineIniciada = true;
             ["trending", "popular", "top_rated", "upcoming"].forEach(carregarLista);
@@ -88,21 +191,51 @@ async function atualizarPagina(moverFoco = false) {
         return;
     }
 
+    termoBusca = nome;
+    paginacaoBusca = novaPaginacao();
     const controller = new AbortController();
     buscaAtual = controller;
     const titulo = buscaSecao.querySelector("h1");
-    const resultados = buscaSecao.querySelector(".grid");
     titulo.textContent = `Resultados para “${nome}”`;
     if (moverFoco) titulo.focus();
-    estado(resultados, "Buscando filmes…");
+    mostrarFeedback(buscaContagem, "");
+    mostrarFeedback(buscaFeedback, "");
+    atualizarBotaoMais(buscaMais, paginacaoBusca);
+    estado(buscaGrade, "Buscando filmes…");
 
     try {
-        const { results } = await consultar("search", { query: nome }, controller.signal);
-        if (!controller.signal.aborted) cards(resultados, results, "Nenhum filme encontrado.");
+        const resultado = await buscarPaginaBusca(1, controller);
+        if (!resultado) return;
+        cards(buscaGrade, resultado.filmes, "Nenhum filme encontrado.");
+        if (resultado.total) {
+            mostrarFeedback(buscaContagem, resultado.total === 1
+                ? "1 filme encontrado"
+                : `${resultado.total.toLocaleString("pt-BR")} filmes encontrados`);
+        }
     } catch (erro) {
-        if (!controller.signal.aborted) estado(resultados, erro.message, () => atualizarPagina());
+        if (!controller.signal.aborted) estado(buscaGrade, erro.message, () => atualizarPagina());
+    } finally {
+        if (!controller.signal.aborted) atualizarBotaoMais(buscaMais, paginacaoBusca);
     }
 }
+
+buscaMais.addEventListener("click", async () => {
+    if (paginacaoBusca.carregando || !termoBusca) return;
+    const controller = new AbortController();
+    buscaAtual = controller;
+    paginacaoBusca.carregando = true;
+    mostrarFeedback(buscaFeedback, "");
+    atualizarBotaoMais(buscaMais, paginacaoBusca);
+    try {
+        const resultado = await buscarPaginaBusca(paginacaoBusca.pagina + 1, controller);
+        if (resultado) adicionarCards(buscaGrade, resultado.filmes);
+    } catch (erro) {
+        if (!controller.signal.aborted) mostrarFeedback(buscaFeedback, erro.message);
+    } finally {
+        paginacaoBusca.carregando = false;
+        if (!controller.signal.aborted) atualizarBotaoMais(buscaMais, paginacaoBusca);
+    }
+});
 
 busca.form.addEventListener("submit", event => {
     event.preventDefault();
@@ -115,7 +248,19 @@ busca.form.addEventListener("submit", event => {
     atualizarPagina(true);
 });
 
-window.addEventListener("popstate", () => atualizarPagina());
+document.querySelector("#clear-search").addEventListener("click", () => {
+    const url = new URL(location.href);
+    url.searchParams.delete("q");
+    url.hash = "";
+    history.pushState(null, "", url);
+    atualizarPagina();
+    busca.focus();
+});
+
+window.addEventListener("popstate", () => {
+    atualizarPagina();
+    sincronizarGeneroDaUrl();
+});
 atualizarPagina();
 carregarGeneros();
 
@@ -132,7 +277,7 @@ const ROTULOS_FILTRO = {
     assistido: "Assistidos"
 };
 
-function mostrarFeedback(mensagem) {
+function mostrarFeedbackLista(mensagem) {
     listaFeedback.textContent = mensagem;
     listaFeedback.hidden = !mensagem;
 }
@@ -182,14 +327,14 @@ window.addEventListener(EVENTO_LISTA, renderizarMinhaLista);
 renderizarMinhaLista();
 
 document.querySelector("#exportar-lista").addEventListener("click", () => {
-    if (!lerLista().length) return mostrarFeedback("Nada para exportar: sua lista está vazia.");
+    if (!lerLista().length) return mostrarFeedbackLista("Nada para exportar: sua lista está vazia.");
     const blob = new Blob([exportarLista()], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = "cinescope-minha-lista.json";
     link.click();
     URL.revokeObjectURL(link.href);
-    mostrarFeedback("Backup exportado.");
+    mostrarFeedbackLista("Backup exportado.");
 });
 
 const arquivoLista = document.querySelector("#arquivo-lista");
@@ -200,10 +345,10 @@ arquivoLista.addEventListener("change", async () => {
     if (!arquivo) return;
     try {
         const { importados, jaEstavam } = importarLista(await arquivo.text());
-        mostrarFeedback(importados
+        mostrarFeedbackLista(importados
             ? `${importados} filme(s) importado(s)${jaEstavam ? `, ${jaEstavam} já estava(m) na lista` : ""}.`
             : "Nenhum filme novo: todos já estavam na sua lista.");
     } catch (erro) {
-        mostrarFeedback(erro.message);
+        mostrarFeedbackLista(erro.message);
     }
 });
