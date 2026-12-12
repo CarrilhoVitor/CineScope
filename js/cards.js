@@ -67,31 +67,38 @@ export function botaoLista(filme) {
     return botao;
 }
 
+function criarCard(filme, opcoes = {}) {
+    const embrulho = document.createElement("div");
+    embrulho.className = "movie-card-wrap";
+    const link = document.createElement("a");
+    link.className = "movie-card";
+    link.href = `./filme.html?id=${encodeURIComponent(filme.id)}`;
+    const poster = document.createElement("div");
+    poster.className = "poster";
+    const img = new Image();
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    carregarImagem(img, filme.poster_path, "w342");
+    poster.append(img);
+    const titulo = document.createElement("h3");
+    titulo.textContent = filme.title;
+    const meta = document.createElement("p");
+    meta.className = "meta";
+    meta.textContent = [ano(filme), nota(filme)].filter(Boolean).join(" · ");
+    link.append(poster, titulo, meta);
+    embrulho.append(link, botaoLista(filme));
+    opcoes.aoRenderizar?.(embrulho, filme);
+    return embrulho;
+}
+
 export function cards(container, filmes, vazio = "Nenhum filme disponível.", opcoes = {}) {
     container.replaceChildren();
     if (!filmes.length) return estado(container, vazio);
-    for (const filme of filmes) {
-        const embrulho = document.createElement("div");
-        embrulho.className = "movie-card-wrap";
-        const link = document.createElement("a");
-        link.className = "movie-card";
-        link.href = `./filme.html?id=${encodeURIComponent(filme.id)}`;
-        const poster = document.createElement("div");
-        poster.className = "poster";
-        const img = new Image();
-        img.alt = "";
-        img.loading = "lazy";
-        img.decoding = "async";
-        carregarImagem(img, filme.poster_path, "w342");
-        poster.append(img);
-        const titulo = document.createElement("h3");
-        titulo.textContent = filme.title;
-        const meta = document.createElement("p");
-        meta.className = "meta";
-        meta.textContent = [ano(filme), nota(filme)].filter(Boolean).join(" · ");
-        link.append(poster, titulo, meta);
-        embrulho.append(link, botaoLista(filme));
-        opcoes.aoRenderizar?.(embrulho, filme);
-        container.append(embrulho);
-    }
+    for (const filme of filmes) container.append(criarCard(filme, opcoes));
+}
+
+// Anexa a próxima página sem apagar o que já está na tela (paginação).
+export function adicionarCards(container, filmes, opcoes = {}) {
+    for (const filme of filmes) container.append(criarCard(filme, opcoes));
 }

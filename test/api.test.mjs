@@ -63,6 +63,17 @@ describe("validação de parâmetros", () => {
         assert.equal(chamadas.length, 0);
     });
 
+    test("busca e gênero rejeitam página inválida", async () => {
+        mockFetch(ok());
+        for (const pagina of ["0", "-1", "abc", "1.5", "501", "9999"]) {
+            assert.equal((await busca(requisicao(`/api/search?query=duna&page=${pagina}`))).status,
+                400, `busca page=${pagina}`);
+            assert.equal((await catalogo(requisicao(`/api/catalog?type=genre&genre=28&page=${pagina}`))).status,
+                400, `gênero page=${pagina}`);
+        }
+        assert.equal(chamadas.length, 0);
+    });
+
     test("filme rejeita id inválido", async () => {
         mockFetch(ok());
         for (const id of ["", "0", "-5", "abc", "1.5"]) {
@@ -119,6 +130,13 @@ describe("sucesso e cache", () => {
         const { url } = chamadas[0];
         assert.equal(url.pathname, "/3/discover/movie");
         assert.equal(url.searchParams.get("with_genres"), "28");
+        assert.equal(url.searchParams.get("page"), "1");
+    });
+
+    test("gênero repassa a página pedida", async () => {
+        mockFetch(ok());
+        await catalogo(requisicao("/api/catalog?type=genre&genre=28&page=3"));
+        assert.equal(chamadas[0].url.searchParams.get("page"), "3");
     });
 
     test("busca apara espaços, repassa query e usa cache curto", async () => {
@@ -127,6 +145,13 @@ describe("sucesso e cache", () => {
         assert.equal(resposta.status, 200);
         assert.equal(resposta.headers.get("cache-control"), CACHE.busca);
         assert.equal(chamadas[0].url.searchParams.get("query"), "duna");
+        assert.equal(chamadas[0].url.searchParams.get("page"), "1");
+    });
+
+    test("busca repassa a página pedida", async () => {
+        mockFetch(ok());
+        await busca(requisicao("/api/search?query=duna&page=2"));
+        assert.equal(chamadas[0].url.searchParams.get("page"), "2");
     });
 
     test("filme pede créditos/recomendações e usa cache de ficha", async () => {
