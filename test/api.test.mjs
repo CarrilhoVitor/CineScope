@@ -198,6 +198,45 @@ describe("sucesso e cache", () => {
             "credits,recommendations,similar,videos,watch/providers,release_dates"
         );
     });
+
+    test("sinopse vazia em pt-BR é preenchida com a versão em inglês", async () => {
+        mockFetch(url => {
+            const idioma = new URL(url).searchParams.get("language");
+            return Response.json(idioma === "en-US"
+                ? { id: 1, title: "Obscure Film", overview: "An English overview." }
+                : { id: 1, title: "Filme Obscuro", overview: "" });
+        });
+        const resposta = await filme(requisicao("/api/movie?id=1"));
+        const dados = await resposta.json();
+        assert.equal(resposta.status, 200);
+        assert.equal(dados.title, "Filme Obscuro");
+        assert.equal(dados.overview, "An English overview.");
+        assert.equal(dados.sinopse_em_ingles, true);
+        assert.equal(chamadas.length, 2);
+        assert.equal(chamadas[1].url.searchParams.get("language"), "en-US");
+    });
+
+    test("com sinopse em pt-BR não há segunda consulta", async () => {
+        mockFetch(ok({ id: 1, title: "Duna", overview: "Sinopse em português." }));
+        const dados = await (await filme(requisicao("/api/movie?id=1"))).json();
+        assert.equal(dados.overview, "Sinopse em português.");
+        assert.equal(dados.sinopse_em_ingles, undefined);
+        assert.equal(chamadas.length, 1);
+    });
+
+    test("falha do fallback não quebra a ficha", async () => {
+        mockFetch(url => {
+            const idioma = new URL(url).searchParams.get("language");
+            return idioma === "en-US"
+                ? new Response("erro", { status: 500 })
+                : Response.json({ id: 1, title: "Filme Obscuro", overview: "" });
+        });
+        const resposta = await filme(requisicao("/api/movie?id=1"));
+        const dados = await resposta.json();
+        assert.equal(resposta.status, 200);
+        assert.equal(dados.title, "Filme Obscuro");
+        assert.equal(dados.overview, "");
+    });
 });
 
 describe("erros do TMDB", () => {
